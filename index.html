@@ -87,6 +87,9 @@
   .fact small{display:block;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--blue)}
   .fact b{display:block;margin-top:4px;font-size:18px;font-weight:700}
 
+  .fact-link{color:inherit;text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+  .fact-link:hover,.fact-link:focus-visible{background:rgba(234,86,13,.14);border-color:rgba(255,176,122,.55);transform:translateY(-2px);outline:none}
+  .maphint{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--peach)}
   footer{text-align:center;margin-top:64px;font-size:13px;color:rgba(188,211,255,.7);letter-spacing:.04em}
   footer strong{color:#fff;font-weight:600}
 
@@ -173,10 +176,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <div><small><span data-mn>Цаг</span><span data-en>Time</span></small><b>18:00</b></div>
       </div>
-      <div class="fact">
+      <a class="fact fact-link" id="mapLink" href="https://www.google.com/maps/search/?api=1&amp;query=47.91434327110534,106.9155736679706" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-        <div><small><span data-mn>Байршил</span><span data-en>Venue</span></small><b>Mazzy Lounge, Rome Center 4F</b></div>
-      </div>
+        <div><small><span data-mn>Байршил</span><span data-en>Venue</span></small><b>Mazzy Lounge, Rome Center 4F</b><em class="maphint"><span data-mn>Газрын зураг харах</span><span data-en>Open in Maps</span> &rarr;</em></div>
+      </a>
     </div>
   </section>
 
@@ -198,6 +201,16 @@
     btns.forEach(function(b){ b.addEventListener('click', function(){ set(b.dataset.lang); }); });
     var saved=null; try{ saved=localStorage.getItem('lang'); }catch(e){}
     if(saved) set(saved);
+  })();
+
+  // Venue link: Apple Maps on Apple devices, Google Maps elsewhere
+  (function(){
+    var lat='47.91434327110534', lng='106.9155736679706';
+    var ua=navigator.userAgent||'', p=navigator.platform||'';
+    var apple=/iPhone|iPad|iPod|Macintosh/.test(ua) || (p==='MacIntel' && navigator.maxTouchPoints>1);
+    if(apple){
+      document.getElementById('mapLink').href='https://maps.apple.com/?ll='+lat+','+lng+'&q='+encodeURIComponent('Mazzy Lounge, Rome Center 4F');
+    }
   })();
 
   // Countdown to 24 Dec 2026, 18:00 Ulaanbaatar time (UTC+8)
