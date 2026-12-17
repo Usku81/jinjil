@@ -173,6 +173,7 @@
       <div class="gift" aria-hidden="true">🎁</div>
       <p class="label"><span data-mn><b id="rGiver1"></b>, та дараах хүнд бэлэг бэлдэнэ:</span><span data-en><b id="rGiver2"></b>, you're getting a gift for:</span></p>
       <p class="rname" id="rName"></p>
+      <div class="msg hidden" id="changedMsg"><span data-mn>Таны өмнө сугалсан хүн оролцох боломжгүй болсон тул танд шинэ хүн автоматаар сугалагдлаа.</span><span data-en>The person you drew before can no longer take part, so a new person was drawn for you automatically.</span></div>
       <p class="note"><span data-mn>Төсөв 100,000₮ хүртэл. Бэлгээ 12 сарын 24-ний 18:00 цагт Mazzy Lounge-д авчраарай.</span><span data-en>Budget up to 100,000₮. Bring your gift to Mazzy Lounge on December 24 at 18:00.</span></p>
       <span class="secret">🤫 <span data-mn>Хэнд ч битгий хэлээрэй!</span><span data-en>Don't tell anyone!</span></span>
     </div>
@@ -246,7 +247,8 @@
 
   var state=null, me=null;
 
-  function showResult(giver, receiver){
+  function showResult(giver, receiver, changed){
+    document.getElementById('changedMsg').classList.toggle('hidden', !changed);
     document.getElementById('rGiver1').textContent=giver;
     document.getElementById('rGiver2').textContent=giver;
     document.getElementById('rName').textContent=receiver;
@@ -392,7 +394,20 @@
         if (saved && saved.giver && saved.receiver){
           var p=s.people.find(function(x){return x.name===saved.giver;});
           // still valid only if that person is still marked as spun (organizer may have reset them)
-          if (p && p.spun){ showResult(saved.giver, saved.receiver); return; }
+          if (p && p.spun){
+            // ask the server for the current result (it can change if the organizer removed someone)
+            fetch('/api/santa/spin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: saved.giver, device: deviceId()})})
+              .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+              .then(function(res){
+                if (res.ok && res.j.receiver){
+                  var changed = res.j.receiver !== saved.receiver;
+                  if (changed) lsSet('santa_result', JSON.stringify({giver: saved.giver, receiver: res.j.receiver}));
+                  showResult(saved.giver, res.j.receiver, changed);
+                } else showResult(saved.giver, saved.receiver, false);
+              })
+              .catch(function(){ showResult(saved.giver, saved.receiver, false); });
+            return;
+          }
           try{ localStorage.removeItem('santa_result'); }catch(e){}
         }
         if (!s.open){ show('vClosed'); return; }

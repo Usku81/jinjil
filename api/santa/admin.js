@@ -1,4 +1,4 @@
-import { checkAdmin, getStatus, setPeople, resetOne, resetAll, cleanName } from '../_lib/santa.js';
+import { checkAdmin, getStatus, setPeople, resetOne, resetAll, removePerson, cleanName } from '../_lib/santa.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -29,6 +29,11 @@ export default async function handler(req, res) {
 
       case 'resetOne': {
         const r = await resetOne(cleanName(body.name));
+        return r.ok ? res.status(200).json(r) : res.status(404).json(r);
+      }
+
+      case 'removePerson': {
+        const r = await removePerson(cleanName(body.name));
         return r.ok ? res.status(200).json(r) : res.status(404).json(r);
       }
 

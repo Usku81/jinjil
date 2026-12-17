@@ -126,6 +126,97 @@ if dev then redis.call('HDEL', KEYS[4], dev) end
 return {'OK', giver}
 `;
 
+// Remove a participant mid-draw. ARGV: name, random, random, ISO time.
+// 1. Take them off the list. If they had spun, their recipient goes back into the pool.
+// 2. Whoever had drawn them is redrawn right away (same rules, same phone binding).
+// 3. If that ever leaves a dead end (the last person left could only draw themselves),
+//    one existing pair A->B becomes A->x so that x can still draw B.
+// Returns {'OK', changed givers...}: people whose recipient changed and must be told.
+const REMOVE_PERSON = `
+local name = ARGV[1]
+local people = redis.call('LRANGE', KEYS[1], 0, -1)
+local known = false
+for _, p in ipairs(people) do if p == name then known = true end end
+if not known then return {'ERR', 'NOTFOUND'} end
+redis.call('LREM', KEYS[1], 0, name)
+
+if redis.call('HGET', KEYS[2], name) then
+  local dev = redis.call('HGET', KEYS[3], name)
+  redis.call('HDEL', KEYS[2], name)
+  redis.call('HDEL', KEYS[3], name)
+  redis.call('HDEL', KEYS[5], name)
+  if dev then redis.call('HDEL', KEYS[4], dev) end
+end
+
+people = redis.call('LRANGE', KEYS[1], 0, -1)
+local changed = {}
+local rnds = { tonumber(ARGV[2]), tonumber(ARGV[3]) }
+
+local function snapshot()
+  local flat = redis.call('HGETALL', KEYS[2])
+  local spun, taken, pairs_ = {}, {}, {}
+  for i = 1, #flat, 2 do
+    spun[flat[i]] = true; taken[flat[i + 1]] = true
+    table.insert(pairs_, { flat[i], flat[i + 1] })
+  end
+  return spun, taken, pairs_
+end
+local function pickIdx(n, r) local i = math.floor(r * n) + 1; if i > n then i = n end; if i < 1 then i = 1 end; return i end
+-- make x the recipient of a random existing giver (never x itself, never someone who gives to x)
+local function spliceIn(x, r)
+  local _, _, pairs_ = snapshot()
+  local opts = {}
+  for _, pr in ipairs(pairs_) do if pr[1] ~= x and pr[2] ~= x then table.insert(opts, pr) end end
+  if #opts == 0 then return nil end
+  local pr = opts[pickIdx(#opts, r)]
+  redis.call('HSET', KEYS[2], pr[1], x)
+  redis.call('HSET', KEYS[5], pr[1], ARGV[4])
+  table.insert(changed, pr[1])
+  return pr[2]
+end
+
+-- whoever drew the removed person
+local drew = nil
+do
+  local _, _, pairs_ = snapshot()
+  for _, pr in ipairs(pairs_) do if pr[2] == name then drew = pr[1] end end
+end
+if drew then
+  redis.call('HDEL', KEYS[2], drew)
+  local spun, taken = snapshot()
+  local others = {}
+  for _, p in ipairs(people) do if p ~= drew and not spun[p] then table.insert(others, p) end end
+  local cand = {}
+  if #others == 1 and not taken[others[1]] then
+    cand = { others[1] }
+  else
+    for _, p in ipairs(people) do if p ~= drew and not taken[p] then table.insert(cand, p) end end
+  end
+  if #cand > 0 then
+    redis.call('HSET', KEYS[2], drew, cand[pickIdx(#cand, rnds[1])])
+  else
+    -- only "drew" is left untaken: someone else gives to "drew", "drew" takes their old recipient
+    local freed = spliceIn(drew, rnds[1])
+    if freed then redis.call('HSET', KEYS[2], drew, freed) end
+  end
+  redis.call('HSET', KEYS[5], drew, ARGV[4])
+  table.insert(changed, drew)
+end
+
+-- final dead-end check
+local spun, taken = snapshot()
+local U, R = {}, {}
+for _, p in ipairs(people) do
+  if not spun[p] then table.insert(U, p) end
+  if not taken[p] then table.insert(R, p) end
+end
+if #U == 1 and #R == 1 and U[1] == R[1] then spliceIn(U[1], rnds[2]) end
+
+local out = {'OK'}
+for _, c in ipairs(changed) do table.insert(out, c) end
+return out
+`;
+
 const RESET_ALL = `
 redis.call('DEL', KEYS[2], KEYS[3], KEYS[4], KEYS[5])
 return {'OK'}
@@ -165,6 +256,14 @@ export async function setPeople(names, force) {
 export async function resetOne(giver) {
   const r = await (await redis()).eval(RESET_ONE, ALL_KEYS, [giver]);
   return r[0] === 'OK' ? { ok: true } : { ok: false, error: r[1] };
+}
+
+export async function removePerson(name) {
+  const r1 = crypto.randomInt(0, 1_000_000_000) / 1_000_000_000;
+  const r2 = crypto.randomInt(0, 1_000_000_000) / 1_000_000_000;
+  const r = await (await redis()).eval(REMOVE_PERSON, ALL_KEYS, [name, r1, r2, new Date().toISOString()]);
+  if (r[0] !== 'OK') return { ok: false, error: r[1] };
+  return { ok: true, changed: [...new Set(r.slice(1))] };
 }
 
 export async function resetAll() {

@@ -79,7 +79,7 @@
         <label class="count"><input type="checkbox" id="auto" style="width:auto;margin:0 6px 0 0" checked>30 сек тутам шинэчлэх</label>
       </div>
       <table>
-        <thead><tr><th>Оролцогч</th><th>Сугалсан</th><th>Хэнд</th><th class="col-time">Цаг</th><th></th></tr></thead>
+        <thead><tr><th>Оролцогч</th><th>Сугалсан</th><th>Хэнд</th><th class="col-time">Цаг</th><th>Үйлдэл</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="note hidden" id="statusNote"></div>
@@ -161,7 +161,10 @@
       var td2=document.createElement('td'); td2.innerHTML = p ? '<span class="yes">✓ Тийм</span>' : '<span class="no">—</span>';
       var td3=document.createElement('td'); if (p){ var sp=document.createElement('span'); sp.className='pair'+(reveal?'':' masked'); sp.textContent=reveal?p.receiver:'••••••••'; td3.appendChild(sp); }
       var td4=document.createElement('td'); td4.className='col-time'; td4.textContent=p?fmt(p.time):'';
-      var td5=document.createElement('td');
+      var td5=document.createElement('td'); td5.style.whiteSpace='nowrap';
+      var rm=document.createElement('button'); rm.className='danger small'; rm.type='button'; rm.textContent='Хасах'; rm.style.marginRight='6px';
+      rm.addEventListener('click', function(){ removePerson(name); });
+      td5.appendChild(rm);
       if (p){
         var b=document.createElement('button'); b.className='ghost small'; b.type='button'; b.textContent='Дахин сугалуулах';
         b.addEventListener('click', function(){
@@ -176,6 +179,19 @@
     if (fillList && !$('list').value.trim()) $('list').value=s.people.join('\n');
     updateCount();
     $('saveBtn').textContent = done>0 ? 'Жагсаалт хадгалах (сугалаа эхэлсэн)' : 'Жагсаалт хадгалах';
+  }
+
+  function removePerson(name){
+    if (!confirm(name+'-г сугалаанаас хасах уу?\n\n• Жагсаалтаас болон бүх хүний хүрднээс хасагдана.\n• Хэрэв '+name+' сугалсан бол түүний сугалсан хүн буцаж сугалаанд орно.\n• Хэрэв хэн нэгэн '+name+'-г сугалсан бол тэр хүнд автоматаар шинэ хүн сугалагдана.\n\nБуцаах боломжгүй.')) return;
+    api('removePerson',{name:name}).then(function(r){
+      var el=$('statusNote');
+      if (!r.ok){ note(el, 'Алдаа: '+(r.j.error||r.status), false); el.classList.remove('hidden'); return; }
+      var ch=r.j.changed||[];
+      var text = name+'-г сугалаанаас хаслаа. ';
+      text += ch.length ? ('Дараах хүмүүсийн бэлэг өгөх хүн өөрчлөгдсөн: '+ch.join(', ')+'. Тэдэнд сугалааны хуудсаа (нэг утаснаасаа) дахин нээж шинэ хүнээ харахыг хэлээрэй.') : 'Өөр хэн ч өөрчлөгдөөгүй.';
+      note(el, text, true); el.classList.remove('hidden');
+      refresh().then(function(){ if (last) { $('list').value=last.people.join('\n'); updateCount(); } });
+    });
   }
 
   function names(){ var seen={}, out=[]; $('list').value.split(/\r?\n/).forEach(function(l){ var n=l.replace(/\s+/g,' ').trim(); var k=n.toLocaleLowerCase(); if(n && !seen[k]){ seen[k]=1; out.push(n); } }); return out; }
