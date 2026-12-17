@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Нууц Санта · SSystems</title>
+<meta name="description" content="SSystems Data Center — Нууц Санта сугалаа. Secret Santa draw.">
+<meta name="theme-color" content="#0d1c44">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%230d1c44'/><circle cx='32' cy='32' r='20' fill='none' stroke='%23ea560d' stroke-width='4'/><circle cx='32' cy='32' r='8' fill='%23ea560d'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0d1c44; --navy-2:#11224e; --ink:#081332;
+    --blue:#8fb0ff; --blue-2:#bcd3ff;
+    --orange:#ea560d; --orange-2:#ff8a3d; --peach:#ffb07a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--ink)}
+  body{min-height:100vh;font-family:'Montserrat','Segoe UI',Arial,sans-serif;color:#fff;background:var(--ink);overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(1000px 600px at 50% -10%, rgba(90,141,255,.32), transparent 60%),
+               radial-gradient(800px 500px at 90% 110%, rgba(234,86,13,.16), transparent 60%),
+               linear-gradient(180deg,var(--navy),var(--ink))}
+  #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:20px 18px 48px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--blue-2);text-decoration:none;font-weight:600;font-size:14px}
+  .back svg{width:18px;height:18px}
+  .lang{display:flex;border:1px solid rgba(143,176,255,.35);border-radius:999px;padding:3px;background:rgba(13,28,68,.5)}
+  .lang button{font:600 12px/1 'Montserrat',sans-serif;color:var(--blue-2);background:none;border:0;padding:8px 12px;border-radius:999px;cursor:pointer;letter-spacing:.06em}
+  .lang button[aria-pressed="true"]{background:var(--orange);color:#fff}
+
+  .hero{text-align:center;padding:34px 0 8px}
+  .hat{font-size:44px;line-height:1}
+  .eyebrow{margin-top:14px;font-size:12px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--peach)}
+  h1{margin-top:10px;font-size:clamp(34px,8vw,54px);font-weight:800;letter-spacing:-.02em;line-height:1.05;
+     background:linear-gradient(180deg,#fff 30%,var(--blue-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .intro{margin:14px auto 0;max-width:520px;font-size:15px;line-height:1.65;color:rgba(255,255,255,.82)}
+
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:24px}
+  .fact{padding:14px 12px;border-radius:16px;background:rgba(17,34,78,.75);border:1px solid rgba(143,176,255,.2);text-align:center;color:inherit;text-decoration:none}
+  a.fact:hover{border-color:rgba(255,176,122,.55)}
+  .fact small{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+  .fact b{display:block;margin-top:6px;font-size:16px;font-weight:700;line-height:1.25}
+  .fact em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:var(--peach)}
+  @media (max-width:520px){.facts{grid-template-columns:1fr 1fr}.facts .fact:last-child{grid-column:1/-1}}
+
+  .panel{margin-top:22px;padding:22px 18px;border-radius:22px;position:relative;overflow:hidden;
+         background:linear-gradient(160deg,rgba(17,34,78,.94),rgba(8,19,50,.94));border:1px solid rgba(143,176,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .panel::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--orange),var(--peach),var(--orange))}
+  .panel h2{font-size:20px;font-weight:700}
+  .panel p.hint{margin-top:6px;font-size:14px;color:rgba(255,255,255,.72);line-height:1.55}
+  .step{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#fff;background:var(--orange);padding:5px 10px;border-radius:7px;margin-bottom:12px}
+
+  .search{width:100%;margin-top:14px;padding:13px 14px;border-radius:12px;border:1px solid rgba(143,176,255,.3);background:rgba(8,19,50,.7);color:#fff;font:500 16px 'Montserrat',sans-serif;outline:none}
+  .search:focus{border-color:var(--peach)}
+  .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+  .name{padding:13px 10px;border-radius:12px;border:1px solid rgba(143,176,255,.25);background:rgba(143,176,255,.08);color:#fff;font:600 15px 'Montserrat',sans-serif;cursor:pointer;text-align:center;transition:background .15s,border-color .15s,transform .15s}
+  .name:hover{border-color:var(--peach);background:rgba(234,86,13,.15)}
+  .name:active{transform:scale(.97)}
+  .name[disabled]{cursor:not-allowed;opacity:.42;background:transparent;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.4)}
+  .name[disabled]::after{content:" ✓";text-decoration:none}
+  .empty{margin-top:14px;font-size:14px;color:rgba(255,255,255,.6);text-align:center}
+  .progress{margin-top:14px;font-size:13px;color:var(--blue-2);text-align:center}
+
+  .wheel-box{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:22px auto 0}
+  .wheel-box canvas{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 0 0 6px rgba(255,176,122,.25),0 0 0 10px rgba(13,28,68,.9),0 20px 60px rgba(0,0,0,.45)}
+  .pointer{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));z-index:2}
+  .hub{position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb07a,#ea560d 60%,#b8400a);box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 0 0 4px rgba(255,255,255,.25);display:grid;place-items:center;font-size:clamp(18px,5vw,28px)}
+  .btn{display:block;width:100%;max-width:360px;margin:20px auto 0;padding:16px 20px;border:0;border-radius:14px;cursor:pointer;
+       font:700 17px 'Montserrat',sans-serif;color:#fff;background:linear-gradient(180deg,var(--orange-2),var(--orange));box-shadow:0 10px 28px rgba(234,86,13,.35);transition:transform .15s,opacity .2s}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn.ghost{background:transparent;border:1px solid rgba(143,176,255,.35);box-shadow:none;color:var(--blue-2);font-size:15px;padding:13px}
+  .who{margin-top:4px;text-align:center;font-size:15px;color:var(--blue-2)}
+  .who b{color:#fff}
+
+  .result{text-align:center;padding:6px 0 4px}
+  .result .gift{font-size:56px;line-height:1;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+  .result .label{margin-top:12px;font-size:14px;color:var(--blue-2)}
+  .result .rname{margin-top:8px;font-size:clamp(30px,8vw,44px);font-weight:800;color:var(--peach);line-height:1.1;word-break:break-word}
+  .result .note{margin:16px auto 0;max-width:440px;font-size:14px;line-height:1.6;color:rgba(255,255,255,.8)}
+  .secret{display:inline-block;margin-top:14px;padding:8px 14px;border-radius:999px;background:rgba(234,86,13,.15);border:1px solid rgba(255,176,122,.4);font-size:13px;font-weight:600;color:var(--peach)}
+
+  .msg{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.5;background:rgba(234,86,13,.14);border:1px solid rgba(255,176,122,.45);color:#ffd9c2}
+
+  .modal{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,10,28,.72);backdrop-filter:blur(4px)}
+  .modal.show{display:flex}
+  .modal .box{width:100%;max-width:380px;padding:24px 20px;border-radius:20px;background:var(--navy-2);border:1px solid rgba(143,176,255,.3);text-align:center}
+  .modal h3{font-size:19px;font-weight:700;line-height:1.35}
+  .modal p{margin-top:10px;font-size:14px;color:rgba(255,255,255,.75);line-height:1.55}
+  .modal .row{display:flex;gap:10px;margin-top:18px}
+  .modal .row .btn{margin:0;font-size:15px;padding:13px}
+
+  .rules{margin-top:22px;padding:18px;border-radius:18px;background:rgba(143,176,255,.06);border:1px solid rgba(143,176,255,.16)}
+  .rules h3{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blue)}
+  .rules ol{margin:10px 0 0 18px;font-size:14px;line-height:1.7;color:rgba(255,255,255,.82)}
+
+  [data-en]{display:none} body.en [data-mn]{display:none} body.en [data-en]{display:revert}
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion:reduce){.result .gift{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <a class="back" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span data-mn>Нүүр хуудас</span><span data-en>Home</span></a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="mn" aria-pressed="true">МН</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hat" aria-hidden="true">🎅</div>
+    <p class="eyebrow"><span data-mn>Шинэ он 2027</span><span data-en>New Year 2027</span></p>
+    <h1><span data-mn>Нууц Санта</span><span data-en>Secret Santa</span></h1>
+    <p class="intro">
+      <span data-mn>Нэрээ сонгоод хүрдээ эргүүлээрэй. Хүрд хэн дээр зогсоно, та тэр хүнд бэлэг бэлдэнэ. Хэн хэнд бэлэг өгөхийг баярын өдөр хүртэл нууцлаарай!</span>
+      <span data-en>Pick your name and spin the wheel. Whoever it lands on is the person you'll get a gift for. Keep it secret until the party!</span>
+    </p>
+  </section>
+
+  <div class="facts">
+    <div class="fact"><small><span data-mn>Төсөв</span><span data-en>Budget</span></small><b>100,000₮</b><em><span data-mn>хүртэл</span><span data-en>max</span></em></div>
+    <div class="fact"><small><span data-mn>Бэлэг солилцох</span><span data-en>Gift exchange</span></small><b><span data-mn>12 сарын 24</span><span data-en>December 24</span></b><em>18:00</em></div>
+    <a class="fact" id="mapLink" href="https://www.google.com/maps/search/?api=1&amp;query=47.91434327110534,106.9155736679706" target="_blank" rel="noopener"><small><span data-mn>Байршил</span><span data-en>Venue</span></small><b>Mazzy Lounge</b><em>Rome Center 4F &rarr;</em></a>
+  </div>
+
+  <!-- loading -->
+  <section class="panel" id="vLoading"><p class="hint" style="text-align:center"><span data-mn>Ачаалж байна…</span><span data-en>Loading…</span></p></section>
+
+  <!-- not open yet -->
+  <section class="panel hidden" id="vClosed" style="text-align:center">
+    <h2><span data-mn>Сугалаа удахгүй нээгдэнэ</span><span data-en>The draw opens soon</span></h2>
+    <p class="hint"><span data-mn>Оролцогчдын жагсаалт бэлэн болмогц энд нэрээ сонгох боломжтой болно. Түр хүлээгээрэй!</span><span data-en>As soon as the participant list is ready you'll be able to pick your name here. Check back shortly!</span></p>
+  </section>
+
+  <!-- step 1: pick your name -->
+  <section class="panel hidden" id="vPick">
+    <span class="step"><span data-mn>1-р алхам</span><span data-en>Step 1</span></span>
+    <h2><span data-mn>Та хэн бэ?</span><span data-en>Who are you?</span></h2>
+    <p class="hint"><span data-mn>Жагсаалтаас өөрийнхөө нэрийг сонгоно уу. Зураастай нэрс аль хэдийн сугалсан.</span><span data-en>Choose your own name. Crossed-out names have already spun.</span></p>
+    <input class="search" id="search" type="search" autocomplete="off" placeholder="Нэрээ хайх…">
+    <div class="names" id="names"></div>
+    <p class="empty hidden" id="noMatch"><span data-mn>Ийм нэр олдсонгүй.</span><span data-en>No matching name.</span></p>
+    <p class="progress" id="progress"></p>
+    <div class="msg hidden" id="pickMsg"></div>
+  </section>
+
+  <!-- step 2: spin -->
+  <section class="panel hidden" id="vSpin">
+    <span class="step"><span data-mn>2-р алхам</span><span data-en>Step 2</span></span>
+    <h2><span data-mn>Хүрдээ эргүүлээрэй!</span><span data-en>Spin the wheel!</span></h2>
+    <p class="who"><span data-mn>Сугалж буй:</span><span data-en>Spinning as:</span> <b id="whoName"></b></p>
+    <div class="wheel-box">
+      <div class="pointer" aria-hidden="true"></div>
+      <canvas id="wheel" aria-label="Wheel"></canvas>
+      <div class="hub" aria-hidden="true">🎁</div>
+    </div>
+    <button class="btn" id="spinBtn" type="button"><span data-mn>Эргүүлэх</span><span data-en>Spin</span></button>
+    <button class="btn ghost" id="notMe" type="button"><span data-mn>Би биш — буцах</span><span data-en>Not me — go back</span></button>
+    <div class="msg hidden" id="spinMsg"></div>
+  </section>
+
+  <!-- result -->
+  <section class="panel hidden" id="vResult">
+    <div class="result">
+      <div class="gift" aria-hidden="true">🎁</div>
+      <p class="label"><span data-mn><b id="rGiver1"></b>, та дараах хүнд бэлэг бэлдэнэ:</span><span data-en><b id="rGiver2"></b>, you're getting a gift for:</span></p>
+      <p class="rname" id="rName"></p>
+      <p class="note"><span data-mn>Төсөв 100,000₮ хүртэл. Бэлгээ 12 сарын 24-ний 18:00 цагт Mazzy Lounge-д авчраарай.</span><span data-en>Budget up to 100,000₮. Bring your gift to Mazzy Lounge on December 24 at 18:00.</span></p>
+      <span class="secret">🤫 <span data-mn>Хэнд ч битгий хэлээрэй!</span><span data-en>Don't tell anyone!</span></span>
+    </div>
+  </section>
+
+  <section class="rules">
+    <h3><span data-mn>Дүрэм</span><span data-en>How it works</span></h3>
+    <ol data-mn>
+      <li>Хүн бүр зөвхөн нэг удаа, зөвхөн өөрийн нэрээр сугална.</li>
+      <li>Хүрд таныг өөр дээр тань хэзээ ч зогсохгүй, нэг хүн хоёр удаа сугалагдахгүй.</li>
+      <li>Сугалсны дараа үр дүн өөрчлөгдөхгүй. Энэ утсан дээр дахин нээхэд харагдана.</li>
+      <li>Андуурч өөр нэр сонгосон бол зохион байгуулах багт хандаарай.</li>
+    </ol>
+    <ol data-en>
+      <li>Everyone spins once, and only under their own name.</li>
+      <li>The wheel never lands on you, and nobody can be drawn twice.</li>
+      <li>Your result is final. Open this page again on the same phone to see it.</li>
+      <li>Picked the wrong name by mistake? Contact the organizing team.</li>
+    </ol>
+  </section>
+</div>
+
+<div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="box">
+    <h3 id="cTitle"><span data-mn>Та яг <b class="cName"></b> мөн үү?</span><span data-en>Are you really <b class="cName"></b>?</span></h3>
+    <p><span data-mn>Энэ нэрээр зөвхөн нэг удаа сугалах боломжтой бөгөөд энэ утас зөвхөн энэ нэрэнд зориулагдана.</span><span data-en>You can spin only once under this name, and this phone will be tied to it.</span></p>
+    <div class="row">
+      <button class="btn ghost" id="cNo" type="button"><span data-mn>Үгүй</span><span data-en>No</span></button>
+      <button class="btn" id="cYes" type="button"><span data-mn>Тийм, би мөн</span><span data-en>Yes, it's me</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- language
+  var btns=document.querySelectorAll('.lang button');
+  function setLang(l){
+    document.body.classList.toggle('en', l==='en');
+    document.documentElement.lang=l;
+    btns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.lang===l?'true':'false'); });
+    document.getElementById('search').placeholder = l==='en' ? 'Search your name…' : 'Нэрээ хайх…';
+    try{ localStorage.setItem('lang', l); }catch(e){}
+    if (window.__renderProgress) window.__renderProgress();
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ setLang(b.dataset.lang); }); });
+  var savedLang=null; try{ savedLang=localStorage.getItem('lang'); }catch(e){}
+  if (savedLang) setLang(savedLang);
+  function en(){ return document.body.classList.contains('en'); }
+
+  // ---------- venue link (Apple Maps on Apple devices)
+  var ua=navigator.userAgent||'';
+  if (/iPhone|iPad|iPod|Macintosh/.test(ua)) document.getElementById('mapLink').href='https://maps.apple.com/?ll=47.91434327110534,106.9155736679706&q='+encodeURIComponent('Mazzy Lounge, Rome Center 4F');
+
+  // ---------- storage helpers (private browsing can throw)
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function deviceId(){
+    var d=lsGet('santa_device');
+    if (!d || !/^[A-Za-z0-9-]{16,80}$/.test(d)){
+      d=(crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(b){return b.toString(16).padStart(2,'0');}).join(''));
+      lsSet('santa_device', d);
+    }
+    return d;
+  }
+
+  // ---------- views
+  var views=['vLoading','vClosed','vPick','vSpin','vResult'];
+  function show(id){ views.forEach(function(v){ document.getElementById(v).classList.toggle('hidden', v!==id); }); }
+  function msg(el, mn, enTxt){ el.innerHTML=''; var a=document.createElement('span'); a.setAttribute('data-mn',''); a.textContent=mn; var b=document.createElement('span'); b.setAttribute('data-en',''); b.textContent=enTxt; el.appendChild(a); el.appendChild(b); el.classList.remove('hidden'); }
+
+  var state=null, me=null;
+
+  function showResult(giver, receiver){
+    document.getElementById('rGiver1').textContent=giver;
+    document.getElementById('rGiver2').textContent=giver;
+    document.getElementById('rName').textContent=receiver;
+    show('vResult');
+    window.scrollTo({top: document.getElementById('vResult').offsetTop-20, behavior:'smooth'});
+  }
+
+  // ---------- step 1
+  var namesEl=document.getElementById('names'), searchEl=document.getElementById('search');
+  function renderNames(){
+    var q=searchEl.value.trim().toLocaleLowerCase();
+    namesEl.innerHTML='';
+    var shown=0;
+    state.people.forEach(function(p){
+      if (q && p.name.toLocaleLowerCase().indexOf(q)===-1) return;
+      var b=document.createElement('button');
+      b.type='button'; b.className='name'; b.textContent=p.name;
+      if (p.spun){ b.disabled=true; b.title=en()?'Already spun':'Аль хэдийн сугалсан'; }
+      else b.addEventListener('click', function(){ askConfirm(p.name); });
+      namesEl.appendChild(b); shown++;
+    });
+    document.getElementById('noMatch').classList.toggle('hidden', shown>0);
+    window.__renderProgress();
+  }
+  window.__renderProgress=function(){
+    if (!state) return;
+    var done=state.people.filter(function(p){return p.spun;}).length, all=state.people.length;
+    document.getElementById('progress').textContent = en() ? (done+' of '+all+' have spun') : (all+' хүнээс '+done+' нь сугалсан');
+  };
+  searchEl.addEventListener('input', renderNames);
+
+  var modal=document.getElementById('confirm'), pending=null;
+  function askConfirm(name){
+    pending=name;
+    modal.querySelectorAll('.cName').forEach(function(e){ e.textContent=name; });
+    modal.classList.add('show');
+    document.getElementById('cYes').focus();
+  }
+  document.getElementById('cNo').addEventListener('click', function(){ modal.classList.remove('show'); });
+  modal.addEventListener('click', function(e){ if (e.target===modal) modal.classList.remove('show'); });
+  document.getElementById('cYes').addEventListener('click', function(){
+    modal.classList.remove('show');
+    me=pending;
+    document.getElementById('whoName').textContent=me;
+    document.getElementById('spinMsg').classList.add('hidden');
+    show('vSpin');
+    buildWheel();
+    window.scrollTo({top: document.getElementById('vSpin').offsetTop-20, behavior:'smooth'});
+  });
+  document.getElementById('notMe').addEventListener('click', function(){ me=null; load(); });
+
+  // ---------- wheel
+  var canvas=document.getElementById('wheel'), ctx=canvas.getContext('2d');
+  var seg=[], rot=0, spinning=false;
+  var COLORS=['#ea560d','#13285c','#ff8a3d','#1b3474','#c9480b','#0f2152'];
+  function buildWheel(){
+    seg=state.people.map(function(p){return p.name;}).filter(function(n){return n!==me;});
+    rot=Math.random()*Math.PI*2;
+    drawWheel();
+  }
+  function drawWheel(){
+    var size=canvas.clientWidth, dpr=Math.min(window.devicePixelRatio||1,2);
+    if (canvas.width!==Math.round(size*dpr)){ canvas.width=Math.round(size*dpr); canvas.height=Math.round(size*dpr); }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    var r=size/2, n=seg.length, a=Math.PI*2/n;
+    ctx.clearRect(0,0,size,size);
+    ctx.save(); ctx.translate(r,r); ctx.rotate(rot - Math.PI/2);
+    var colors = (n % COLORS.length === 1) ? COLORS.slice(0,5) : COLORS; // avoid two equal neighbours
+    for (var i=0;i<n;i++){
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r,i*a,(i+1)*a); ctx.closePath();
+      ctx.fillStyle=colors[i%colors.length]; ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1; ctx.stroke();
+      ctx.save(); ctx.rotate((i+0.5)*a);
+      ctx.fillStyle='#fff'; ctx.textAlign='right'; ctx.textBaseline='middle';
+      var fs=Math.max(9, Math.min(17, r*a*0.55, r*0.075));
+      ctx.font='700 '+fs+'px Montserrat, sans-serif';
+      var label=seg[i], maxW=r*0.66;
+      while (ctx.measureText(label).width>maxW && label.length>3) label=label.slice(0,-2)+'…';
+      ctx.fillText(label, r-14, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  window.addEventListener('resize', function(){ if (seg.length) drawWheel(); });
+  window.__wheel=function(){ return {seg:seg.slice(), rot:rot}; };
+
+  function spinTo(index, done){
+    var n=seg.length, a=Math.PI*2/n;
+    // segment i's centre sits under the pointer when rot = -(i+0.5)*a (mod 2π)
+    var target=-(index+0.5)*a + (Math.random()-0.5)*a*0.6;
+    var twoPi=Math.PI*2;
+    var start=rot;
+    var end=target;
+    while (end < start) end+=twoPi;
+    end += twoPi*6;
+    var dur=5200, t0=performance.now();
+    function ease(t){ return 1-Math.pow(1-t,4); }
+    function frame(now){
+      var t=Math.min(1,(now-t0)/dur);
+      rot=start+(end-start)*ease(t);
+      drawWheel();
+      if (t<1) requestAnimationFrame(frame); else { rot=end%twoPi; done(); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  var spinBtn=document.getElementById('spinBtn');
+  spinBtn.addEventListener('click', function(){
+    if (spinning || !me) return;
+    spinning=true; spinBtn.disabled=true; document.getElementById('notMe').disabled=true;
+    var spinMsg=document.getElementById('spinMsg'); spinMsg.classList.add('hidden');
+    fetch('/api/santa/spin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: me, device: deviceId()})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if (res.ok){
+          var receiver=res.j.receiver;
+          lsSet('santa_result', JSON.stringify({giver: me, receiver: receiver}));
+          var idx=seg.indexOf(receiver);
+          if (idx===-1){ seg.push(receiver); drawWheel(); idx=seg.length-1; }
+          spinTo(idx, function(){ setTimeout(function(){ showResult(me, receiver); }, 500); });
+          return;
+        }
+        spinning=false; spinBtn.disabled=false; document.getElementById('notMe').disabled=false;
+        var e=res.j.error;
+        if (e==='ALREADY') msg(spinMsg, me+' нэрээр аль хэдийн сугалсан байна. Хэрэв та өөрөө сугалаагүй бол зохион байгуулах багт хандана уу.', 'Someone has already spun as '+me+'. If it wasn\'t you, please contact the organizing team.');
+        else if (e==='DEVICE') msg(spinMsg, 'Энэ утаснаас '+(res.j.usedFor||'өөр нэрээр')+' нэрээр аль хэдийн сугалсан байна. Нэг утаснаас нэг л удаа сугална.', 'This phone has already been used to spin as '+(res.j.usedFor||'someone else')+'. One spin per phone.');
+        else if (e==='UNKNOWN' || e==='CLOSED') msg(spinMsg, 'Жагсаалт өөрчлөгдсөн байна. Хуудсаа дахин ачаална уу.', 'The list has changed. Please reload the page.');
+        else msg(spinMsg, 'Алдаа гарлаа. Дахин оролдоно уу.', 'Something went wrong. Please try again.');
+      })
+      .catch(function(){
+        spinning=false; spinBtn.disabled=false; document.getElementById('notMe').disabled=false;
+        msg(spinMsg, 'Сүлжээний алдаа. Интернэтээ шалгаад дахин оролдоно уу.', 'Network error. Check your connection and try again.');
+      });
+  });
+
+  // ---------- load
+  function load(){
+    var saved=null; try{ saved=JSON.parse(lsGet('santa_result')||'null'); }catch(e){}
+    fetch('/api/santa/state', {cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(s){
+        state=s;
+        if (saved && saved.giver && saved.receiver){
+          var p=s.people.find(function(x){return x.name===saved.giver;});
+          // still valid only if that person is still marked as spun (organizer may have reset them)
+          if (p && p.spun){ showResult(saved.giver, saved.receiver); return; }
+          try{ localStorage.removeItem('santa_result'); }catch(e){}
+        }
+        if (!s.open){ show('vClosed'); return; }
+        renderNames(); show('vPick');
+      })
+      .catch(function(){
+        show('vPick'); namesEl.innerHTML='';
+        msg(document.getElementById('pickMsg'), 'Ачаалж чадсангүй. Хуудсаа дахин ачаална уу.', 'Could not load. Please reload the page.');
+      });
+  }
+  load();
+
+  // ---------- snow
+  if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    var c=document.getElementById('snow'), x=c.getContext('2d'), fl=[], W, H;
+    function size(){ var d=Math.min(window.devicePixelRatio||1,2); W=c.clientWidth; H=c.clientHeight; c.width=W*d; c.height=H*d; x.setTransform(d,0,0,d,0,0);
+      var n=Math.round(Math.min(110, W*H/12000)); while(fl.length<n) fl.push(mk(true)); fl.length=n; }
+    function mk(any){ return {x:Math.random()*W, y:any?Math.random()*H:-10, r:Math.random()*2.2+0.6, v:Math.random()*0.6+0.35, w:Math.random()*6.28, a:Math.random()*0.5+0.3}; }
+    function draw(){ x.clearRect(0,0,W,H); for(var i=0;i<fl.length;i++){ var f=fl[i]; f.y+=f.v*(f.r*0.5+0.7); f.w+=0.01; f.x+=Math.sin(f.w)*0.35; if(f.y>H+10){ fl[i]=mk(false); continue; } x.beginPath(); x.arc(f.x,f.y,f.r,0,6.283); x.fillStyle='rgba(255,255,255,'+f.a+')'; x.fill(); } requestAnimationFrame(draw); }
+    window.addEventListener('resize', size); size(); draw();
+  }
+})();
+</script>
+</body>
+</html>

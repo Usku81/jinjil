@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Нууц Санта — Удирдлага</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0d1c44;--navy-2:#11224e;--ink:#081332;--blue:#8fb0ff;--blue-2:#bcd3ff;--orange:#ea560d;--orange-2:#ff8a3d;--peach:#ffb07a;--green:#5fd49a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--ink)}
+  body{min-height:100vh;font-family:'Montserrat','Segoe UI',Arial,sans-serif;color:#fff;background:var(--ink);-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--navy),var(--ink))}
+  .wrap{max-width:880px;margin:0 auto;padding:24px 18px 60px}
+  h1{font-size:26px;font-weight:800}
+  h1 span{color:var(--peach)}
+  .sub{margin-top:4px;font-size:14px;color:var(--blue-2)}
+  .card{margin-top:18px;padding:20px;border-radius:18px;background:rgba(17,34,78,.85);border:1px solid rgba(143,176,255,.22)}
+  .card h2{font-size:17px;font-weight:700}
+  .card p.hint{margin-top:6px;font-size:13px;color:rgba(255,255,255,.7);line-height:1.55}
+  input,textarea{width:100%;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(143,176,255,.3);background:rgba(8,19,50,.75);color:#fff;font:500 15px 'Montserrat',sans-serif;outline:none}
+  input:focus,textarea:focus{border-color:var(--peach)}
+  textarea{min-height:260px;line-height:1.6;resize:vertical}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+  button{padding:11px 16px;border-radius:11px;border:0;cursor:pointer;font:700 14px 'Montserrat',sans-serif;color:#fff;background:linear-gradient(180deg,var(--orange-2),var(--orange))}
+  button.ghost{background:transparent;border:1px solid rgba(143,176,255,.4);color:var(--blue-2)}
+  button.danger{background:transparent;border:1px solid #ff6b6b;color:#ff9b9b}
+  button.small{padding:7px 11px;font-size:12px}
+  button[disabled]{opacity:.45;cursor:default}
+  .count{font-size:13px;color:var(--blue-2)}
+  .note{margin-top:12px;padding:11px 13px;border-radius:11px;font-size:13px;line-height:1.5}
+  .note.ok{background:rgba(95,212,154,.12);border:1px solid rgba(95,212,154,.45);color:#c8f5dd}
+  .note.err{background:rgba(234,86,13,.14);border:1px solid rgba(255,176,122,.45);color:#ffd9c2}
+  .bar{height:10px;border-radius:99px;background:rgba(143,176,255,.15);overflow:hidden;margin-top:12px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--peach));width:0;transition:width .4s}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+  th,td{padding:10px 8px;border-bottom:1px solid rgba(143,176,255,.14);text-align:left;vertical-align:middle}
+  th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:700}
+  .yes{color:var(--green);font-weight:700}
+  .no{color:rgba(255,255,255,.45)}
+  .pair{color:var(--peach);font-weight:600}
+  .masked{filter:blur(6px);user-select:none}
+  .link{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .link code{flex:1;padding:11px 12px;border-radius:10px;background:rgba(8,19,50,.75);border:1px solid rgba(143,176,255,.25);font-size:14px;overflow:auto;white-space:nowrap}
+  .hidden{display:none !important}
+  @media (max-width:560px){ .col-time{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎅 Нууц Санта <span>· Удирдлага</span></h1>
+  <p class="sub">Зөвхөн зохион байгуулах багт зориулсан хуудас.</p>
+
+  <section class="card" id="login">
+    <h2>Нэвтрэх</h2>
+    <p class="hint">Vercel дээр тохируулсан <b>SANTA_ADMIN_PASSWORD</b> нууц үгээ оруулна уу.</p>
+    <form id="loginForm"><input id="pw" type="password" autocomplete="current-password" placeholder="Нууц үг" required>
+    <div class="row"><button type="submit">Нэвтрэх</button></div></form>
+    <div class="note err hidden" id="loginErr"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <section class="card">
+      <h2>Хуваалцах холбоос</h2>
+      <p class="hint">Хамт олондоо энэ холбоосыг илгээнэ үү. Хүн бүр утсаараа нэрээ сонгоод хүрдээ эргүүлнэ.</p>
+      <div class="link"><code id="shareUrl"></code><button class="ghost small" id="copyBtn" type="button">Хуулах</button></div>
+    </section>
+
+    <section class="card">
+      <h2>Явц</h2>
+      <p class="hint" id="progressText"></p>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="row">
+        <button class="ghost small" id="refreshBtn" type="button">Шинэчлэх</button>
+        <button class="ghost small" id="toggleBtn" type="button">Хосуудыг харуулах</button>
+        <label class="count"><input type="checkbox" id="auto" style="width:auto;margin:0 6px 0 0" checked>30 сек тутам шинэчлэх</label>
+      </div>
+      <table>
+        <thead><tr><th>Оролцогч</th><th>Сугалсан</th><th>Хэнд</th><th class="col-time">Цаг</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="note hidden" id="statusNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Оролцогчдын жагсаалт</h2>
+      <p class="hint">Мөр бүрт нэг нэр. Давхардсан нэр, хоосон мөрийг автоматаар хасна. Ижил нэртэй хүмүүс байвал ялгаж бичнэ үү (жишээ нь «Бат Э.», «Бат Г.»). Хэн нэгэн сугалж эхэлсний дараа жагсаалтыг зөвхөн «бүгдийг дахин эхлүүлэх» замаар өөрчилнө.</p>
+      <textarea id="list" placeholder="Нэр 1&#10;Нэр 2&#10;Нэр 3"></textarea>
+      <div class="row">
+        <button id="saveBtn" type="button">Жагсаалт хадгалах</button>
+        <span class="count" id="listCount"></span>
+      </div>
+      <div class="note hidden" id="listNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Бүгдийг дахин эхлүүлэх</h2>
+      <p class="hint">Бүх сугалааг устгаж, хүн бүр дахин сугална. Жагсаалт хэвээр үлдэнэ. Буцаах боломжгүй.</p>
+      <div class="row"><button class="danger" id="resetAllBtn" type="button">Бүх сугалааг устгах</button></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var pw='';
+  try{ pw=sessionStorage.getItem('santa_pw')||''; }catch(e){}
+  var reveal=false, last=null, timer=null;
+  var $=function(id){ return document.getElementById(id); };
+
+  function api(action, extra){
+    var body=Object.assign({password: pw, action: action}, extra||{});
+    return fetch('/api/santa/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {status:r.status, ok:r.ok, j:j}; }); });
+  }
+  function note(el, text, ok){ el.textContent=text; el.className='note '+(ok?'ok':'err'); }
+  var ERR={BAD_PASSWORD:'Нууц үг буруу байна.', LOCKED:'Олон удаа буруу оролдсон тул 15 минут түр хаагдлаа.', NO_ADMIN_PASSWORD:'Vercel дээр SANTA_ADMIN_PASSWORD орчны хувьсагч тохируулаагүй байна. Тохируулаад дахин deploy хийнэ үү.', SERVER:'Серверийн алдаа.'};
+
+  function login(){
+    api('status').then(function(r){
+      if (!r.ok){
+        $('login').classList.remove('hidden'); $('app').classList.add('hidden');
+        note($('loginErr'), ERR[r.j.error]||('Алдаа: '+(r.j.error||r.status)), false);
+        try{ sessionStorage.removeItem('santa_pw'); }catch(e){}
+        return;
+      }
+      try{ sessionStorage.setItem('santa_pw', pw); }catch(e){}
+      $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+      render(r.j, true);
+      if (timer) clearInterval(timer);
+      timer=setInterval(function(){ if ($('auto').checked) refresh(); }, 30000);
+    });
+  }
+  $('loginForm').addEventListener('submit', function(e){ e.preventDefault(); pw=$('pw').value; login(); });
+  if (pw) login();
+
+  $('shareUrl').textContent=location.origin+'/santa/';
+  $('copyBtn').addEventListener('click', function(){
+    navigator.clipboard.writeText(location.origin+'/santa/').then(function(){ $('copyBtn').textContent='Хуулсан ✓'; setTimeout(function(){ $('copyBtn').textContent='Хуулах'; },1500); });
+  });
+
+  function refresh(){ return api('status').then(function(r){ if (r.ok) render(r.j, false); }); }
+  $('refreshBtn').addEventListener('click', refresh);
+  $('toggleBtn').addEventListener('click', function(){ reveal=!reveal; $('toggleBtn').textContent=reveal?'Хосуудыг нуух':'Хосуудыг харуулах'; render(last, false); });
+
+  function fmt(iso){ if(!iso) return ''; var d=new Date(iso); return d.toLocaleString('mn-MN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}); }
+
+  function render(s, fillList){
+    last=s;
+    var by={}; s.pairs.forEach(function(p){ by[p.giver]=p; });
+    var done=s.pairs.length, all=s.people.length;
+    $('progressText').textContent = all ? (all+' хүнээс '+done+' нь сугалсан. '+(all-done)+' хүн үлдсэн.') : 'Жагсаалт хоосон байна. Доороос оролцогчдыг нэмнэ үү.';
+    $('bar').style.width = all ? (100*done/all)+'%' : '0';
+    var tb=$('rows'); tb.innerHTML='';
+    s.people.forEach(function(name){
+      var p=by[name], tr=document.createElement('tr');
+      var td1=document.createElement('td'); td1.textContent=name;
+      var td2=document.createElement('td'); td2.innerHTML = p ? '<span class="yes">✓ Тийм</span>' : '<span class="no">—</span>';
+      var td3=document.createElement('td'); if (p){ var sp=document.createElement('span'); sp.className='pair'+(reveal?'':' masked'); sp.textContent=reveal?p.receiver:'••••••••'; td3.appendChild(sp); }
+      var td4=document.createElement('td'); td4.className='col-time'; td4.textContent=p?fmt(p.time):'';
+      var td5=document.createElement('td');
+      if (p){
+        var b=document.createElement('button'); b.className='ghost small'; b.type='button'; b.textContent='Дахин сугалуулах';
+        b.addEventListener('click', function(){
+          if (!confirm(name+'-ийн сугалааг устгах уу? Тэр хүн дахин сугалах боломжтой болно (ямар ч утаснаас).')) return;
+          api('resetOne',{name:name}).then(function(r){ note($('statusNote'), r.ok ? (name+'-ийн сугалааг устгалаа.') : ('Алдаа: '+(r.j.error||r.status)), r.ok); $('statusNote').classList.remove('hidden'); refresh(); });
+        });
+        td5.appendChild(b);
+      }
+      [td1,td2,td3,td4,td5].forEach(function(td){ tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    if (fillList && !$('list').value.trim()) $('list').value=s.people.join('\n');
+    updateCount();
+    $('saveBtn').textContent = done>0 ? 'Жагсаалт хадгалах (сугалаа эхэлсэн)' : 'Жагсаалт хадгалах';
+  }
+
+  function names(){ var seen={}, out=[]; $('list').value.split(/\r?\n/).forEach(function(l){ var n=l.replace(/\s+/g,' ').trim(); var k=n.toLocaleLowerCase(); if(n && !seen[k]){ seen[k]=1; out.push(n); } }); return out; }
+  function updateCount(){ $('listCount').textContent=names().length+' нэр'; }
+  $('list').addEventListener('input', updateCount);
+
+  $('saveBtn').addEventListener('click', function(){
+    var n=names();
+    if (n.length<2){ note($('listNote'),'Хамгийн багадаа 2 нэр оруулна уу.',false); return; }
+    var started = last && last.pairs.length>0, force=false;
+    if (started){
+      if (!confirm('Сугалаа аль хэдийн эхэлсэн байна ('+last.pairs.length+' хүн сугалсан). Жагсаалтыг өөрчилбөл БҮХ сугалаа устаж, хүн бүр дахин сугална. Үргэлжлүүлэх үү?')) return;
+      force=true;
+    }
+    api('setPeople',{names:n, force:force}).then(function(r){
+      note($('listNote'), r.ok ? (r.j.count+' оролцогчтой жагсаалтыг хадгаллаа. Сугалаа нээлттэй.') : (r.j.error==='STARTED' ? 'Сугалаа эхэлсэн тул хадгалсангүй.' : 'Алдаа: '+(r.j.error||r.status)), r.ok);
+      $('listNote').classList.remove('hidden');
+      if (r.ok){ $('list').value=n.join('\n'); refresh(); }
+    });
+  });
+
+  $('resetAllBtn').addEventListener('click', function(){
+    var t=prompt('Бүх сугалааг устгахын тулд УСТГАХ гэж бичнэ үү.');
+    if (t!=='УСТГАХ') return;
+    api('resetAll').then(function(r){ note($('statusNote'), r.ok?'Бүх сугалааг устгалаа. Хүн бүр дахин сугалж болно.':'Алдаа: '+(r.j.error||r.status), r.ok); $('statusNote').classList.remove('hidden'); refresh(); });
+  });
+})();
+</script>
+</body>
+</html>
