@@ -41,6 +41,7 @@
   th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:700}
   .yes{color:var(--green);font-weight:700}
   .no{color:rgba(255,255,255,.45)}
+  .wait{color:var(--peach);font-weight:700}
   .pair{color:var(--peach);font-weight:600}
   .masked{filter:blur(6px);user-select:none}
   .link{display:flex;gap:8px;align-items:center;margin-top:10px}
@@ -151,6 +152,7 @@
   function render(s, fillList){
     last=s;
     var by={}; s.pairs.forEach(function(p){ by[p.giver]=p; });
+    var waiting={}; (s.waiting||[]).forEach(function(n){ waiting[n]=1; });
     var done=s.pairs.length, all=s.people.length;
     $('progressText').textContent = all ? (all+' хүнээс '+done+' нь сугалсан. '+(all-done)+' хүн үлдсэн.') : 'Жагсаалт хоосон байна. Доороос оролцогчдыг нэмнэ үү.';
     $('bar').style.width = all ? (100*done/all)+'%' : '0';
@@ -158,13 +160,22 @@
     s.people.forEach(function(name){
       var p=by[name], tr=document.createElement('tr');
       var td1=document.createElement('td'); td1.textContent=name;
-      var td2=document.createElement('td'); td2.innerHTML = p ? '<span class="yes">✓ Тийм</span>' : '<span class="no">—</span>';
+      var td2=document.createElement('td'); td2.innerHTML = p ? '<span class="yes">✓ Тийм</span>' : (waiting[name] ? '<span class="wait">⟳ Дахин сугална</span>' : '<span class="no">—</span>');
       var td3=document.createElement('td'); if (p){ var sp=document.createElement('span'); sp.className='pair'+(reveal?'':' masked'); sp.textContent=reveal?p.receiver:'••••••••'; td3.appendChild(sp); }
       var td4=document.createElement('td'); td4.className='col-time'; td4.textContent=p?fmt(p.time):'';
       var td5=document.createElement('td'); td5.style.whiteSpace='nowrap';
       var rm=document.createElement('button'); rm.className='danger small'; rm.type='button'; rm.textContent='Хасах'; rm.style.marginRight='6px';
       rm.addEventListener('click', function(){ removePerson(name); });
       td5.appendChild(rm);
+      if (!p && waiting[name]){
+        var fb=document.createElement('button'); fb.className='ghost small'; fb.type='button'; fb.textContent='Утсыг чөлөөлөх';
+        fb.title='Анх сугалсан утас нь байхгүй бол: ямар ч утаснаас сугалах боломжтой болгоно';
+        fb.addEventListener('click', function(){
+          if (!confirm(name+' анх сугалсан утаснаасаа л дахин сугалах боломжтой. Утсыг чөлөөлөх үү? Дараа нь ямар ч утаснаас сугалж болно.')) return;
+          api('resetOne',{name:name}).then(function(r){ note($('statusNote'), r.ok ? (name+' одоо ямар ч утаснаас сугалж болно.') : ('Алдаа: '+(r.j.error||r.status)), r.ok); $('statusNote').classList.remove('hidden'); refresh(); });
+        });
+        td5.appendChild(fb);
+      }
       if (p){
         var b=document.createElement('button'); b.className='ghost small'; b.type='button'; b.textContent='Дахин сугалуулах';
         b.addEventListener('click', function(){
@@ -182,13 +193,13 @@
   }
 
   function removePerson(name){
-    if (!confirm(name+'-г сугалаанаас хасах уу?\n\n• Жагсаалтаас болон бүх хүний хүрднээс хасагдана.\n• Хэрэв '+name+' сугалсан бол түүний сугалсан хүн буцаж сугалаанд орно.\n• Хэрэв хэн нэгэн '+name+'-г сугалсан бол тэр хүнд автоматаар шинэ хүн сугалагдана.\n\nБуцаах боломжгүй.')) return;
+    if (!confirm(name+'-г сугалаанаас хасах уу?\n\n• Жагсаалтаас болон бүх хүний хүрднээс хасагдана.\n• Хэрэв '+name+' сугалсан бол түүний сугалсан хүн буцаж сугалаанд орно.\n• Хэрэв хэн нэгэн '+name+'-г сугалсан бол тэр хүний сугалаа цуцлагдаж, тэр анх сугалсан утаснаасаа дахин эргүүлнэ.\n\nБуцаах боломжгүй.')) return;
     api('removePerson',{name:name}).then(function(r){
       var el=$('statusNote');
       if (!r.ok){ note(el, 'Алдаа: '+(r.j.error||r.status), false); el.classList.remove('hidden'); return; }
-      var ch=r.j.changed||[];
+      var ag=r.j.again||[];
       var text = name+'-г сугалаанаас хаслаа. ';
-      text += ch.length ? ('Дараах хүмүүсийн бэлэг өгөх хүн өөрчлөгдсөн: '+ch.join(', ')+'. Тэдэнд сугалааны хуудсаа (нэг утаснаасаа) дахин нээж шинэ хүнээ харахыг хэлээрэй.') : 'Өөр хэн ч өөрчлөгдөөгүй.';
+      text += ag.length ? ('Дахин сугалах шаардлагатай: '+ag.join(', ')+'. Тэдэнд анх сугалсан утаснаасаа сугалааны хуудсаа нээж дахин эргүүлэхийг хэлээрэй.') : 'Өөр хэнд ч нөлөөлөөгүй.';
       note(el, text, true); el.classList.remove('hidden');
       refresh().then(function(){ if (last) { $('list').value=last.people.join('\n'); updateCount(); } });
     });

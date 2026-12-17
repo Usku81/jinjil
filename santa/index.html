@@ -157,6 +157,7 @@
     <span class="step"><span data-mn>2-р алхам</span><span data-en>Step 2</span></span>
     <h2><span data-mn>Хүрдээ эргүүлээрэй!</span><span data-en>Spin the wheel!</span></h2>
     <p class="who"><span data-mn>Сугалж буй:</span><span data-en>Spinning as:</span> <b id="whoName"></b></p>
+    <div class="msg hidden" id="redrawMsg"></div>
     <div class="wheel-box">
       <div class="pointer" aria-hidden="true"></div>
       <canvas id="wheel" aria-label="Wheel"></canvas>
@@ -173,7 +174,6 @@
       <div class="gift" aria-hidden="true">🎁</div>
       <p class="label"><span data-mn><b id="rGiver1"></b>, та дараах хүнд бэлэг бэлдэнэ:</span><span data-en><b id="rGiver2"></b>, you're getting a gift for:</span></p>
       <p class="rname" id="rName"></p>
-      <div class="msg hidden" id="changedMsg"><span data-mn>Таны өмнө сугалсан хүн оролцох боломжгүй болсон тул танд шинэ хүн автоматаар сугалагдлаа.</span><span data-en>The person you drew before can no longer take part, so a new person was drawn for you automatically.</span></div>
       <p class="note"><span data-mn>Төсөв 100,000₮ хүртэл. Бэлгээ 12 сарын 24-ний 18:00 цагт Mazzy Lounge-д авчраарай.</span><span data-en>Budget up to 100,000₮. Bring your gift to Mazzy Lounge on December 24 at 18:00.</span></p>
       <span class="secret">🤫 <span data-mn>Хэнд ч битгий хэлээрэй!</span><span data-en>Don't tell anyone!</span></span>
     </div>
@@ -247,8 +247,7 @@
 
   var state=null, me=null;
 
-  function showResult(giver, receiver, changed){
-    document.getElementById('changedMsg').classList.toggle('hidden', !changed);
+  function showResult(giver, receiver){
     document.getElementById('rGiver1').textContent=giver;
     document.getElementById('rGiver2').textContent=giver;
     document.getElementById('rName').textContent=receiver;
@@ -289,14 +288,18 @@
   }
   document.getElementById('cNo').addEventListener('click', function(){ modal.classList.remove('show'); });
   modal.addEventListener('click', function(e){ if (e.target===modal) modal.classList.remove('show'); });
-  document.getElementById('cYes').addEventListener('click', function(){
-    modal.classList.remove('show');
-    me=pending;
+  function startSpin(name){
+    me=name;
     document.getElementById('whoName').textContent=me;
     document.getElementById('spinMsg').classList.add('hidden');
+    document.getElementById('redrawMsg').classList.add('hidden');
     show('vSpin');
     buildWheel();
     window.scrollTo({top: document.getElementById('vSpin').offsetTop-20, behavior:'smooth'});
+  }
+  document.getElementById('cYes').addEventListener('click', function(){
+    modal.classList.remove('show');
+    startSpin(pending);
   });
   document.getElementById('notMe').addEventListener('click', function(){ me=null; load(); });
 
@@ -364,6 +367,7 @@
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(res){
         if (res.ok){
+          document.getElementById('redrawMsg').classList.add('hidden');
           var receiver=res.j.receiver;
           lsSet('santa_result', JSON.stringify({giver: me, receiver: receiver}));
           var idx=seg.indexOf(receiver);
@@ -375,6 +379,7 @@
         var e=res.j.error;
         if (e==='ALREADY') msg(spinMsg, me+' нэрээр аль хэдийн сугалсан байна. Хэрэв та өөрөө сугалаагүй бол зохион байгуулах багт хандана уу.', 'Someone has already spun as '+me+'. If it wasn\'t you, please contact the organizing team.');
         else if (e==='DEVICE') msg(spinMsg, 'Энэ утаснаас '+(res.j.usedFor||'өөр нэрээр')+' нэрээр аль хэдийн сугалсан байна. Нэг утаснаас нэг л удаа сугална.', 'This phone has already been used to spin as '+(res.j.usedFor||'someone else')+'. One spin per phone.');
+        else if (e==='OTHERPHONE') msg(spinMsg, me+' өмнө нь өөр утаснаас сугалсан тул тэр утаснаасаа дахин эргүүлнэ үү. Утас нь байхгүй бол зохион байгуулах багт хандана уу.', me+' first spun on a different phone. Please spin again from that phone, or contact the organizing team if it isn\'t available.');
         else if (e==='UNKNOWN' || e==='CLOSED') msg(spinMsg, 'Жагсаалт өөрчлөгдсөн байна. Хуудсаа дахин ачаална уу.', 'The list has changed. Please reload the page.');
         else msg(spinMsg, 'Алдаа гарлаа. Дахин оролдоно уу.', 'Something went wrong. Please try again.');
       })
@@ -400,12 +405,23 @@
               .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
               .then(function(res){
                 if (res.ok && res.j.receiver){
-                  var changed = res.j.receiver !== saved.receiver;
-                  if (changed) lsSet('santa_result', JSON.stringify({giver: saved.giver, receiver: res.j.receiver}));
-                  showResult(saved.giver, res.j.receiver, changed);
-                } else showResult(saved.giver, saved.receiver, false);
+                  if (res.j.receiver !== saved.receiver) lsSet('santa_result', JSON.stringify({giver: saved.giver, receiver: res.j.receiver}));
+                  showResult(saved.giver, res.j.receiver);
+                } else showResult(saved.giver, saved.receiver);
               })
-              .catch(function(){ showResult(saved.giver, saved.receiver, false); });
+              .catch(function(){ showResult(saved.giver, saved.receiver); });
+            return;
+          }
+          if (p && s.open){
+            // this phone's result was cancelled (the person drawn left, or the organizer reset it): spin again
+            var gone = !s.people.some(function(x){ return x.name===saved.receiver; });
+            startSpin(saved.giver);
+            if (gone) msg(document.getElementById('redrawMsg'),
+              'Таны сугалсан '+saved.receiver+' оролцох боломжгүй болсон тул дахин эргүүлнэ үү.',
+              saved.receiver+', whom you drew, can no longer take part. Please spin again.');
+            else msg(document.getElementById('redrawMsg'),
+              'Таны өмнөх сугалаа цуцлагдсан тул дахин эргүүлнэ үү.',
+              'Your earlier draw was cancelled. Please spin again.');
             return;
           }
           try{ localStorage.removeItem('santa_result'); }catch(e){}

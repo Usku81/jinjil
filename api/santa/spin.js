@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   try {
     const r = await spin(name, device);
     if (r.ok) return res.status(200).json({ receiver: r.receiver, again: r.again });
-    const status = { UNKNOWN: 404, CLOSED: 409, ALREADY: 409, DEVICE: 409, NOCAND: 500 }[r.error] || 400;
+    const status = { UNKNOWN: 404, CLOSED: 409, ALREADY: 409, DEVICE: 409, NOCAND: 500, OTHERPHONE: 409 }[r.error] || 400;
     return res.status(status).json({ error: r.error, usedFor: r.usedFor });
   } catch (e) {
     console.error('santa spin', e);
